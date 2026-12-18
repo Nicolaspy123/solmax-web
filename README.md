@@ -17,7 +17,7 @@ Abrí http://localhost:8000. La clave para entrar aparece en la terminal y en `d
 
 - **Hoy:** lo que toca hacer en el día, con "Armar pedido" y "Hecho".
 - **Recordatorios:** proveedor y días de la semana en que se repite.
-- **Pedidos:** productos con cantidad, historial, estados (pendiente, enviado, recibido) y búsqueda.
+- **Pedidos:** productos con cantidad en unidades, packs, cajas o bultos (con cuántas trae cada uno), historial, estados (pendiente, enviado, recibido) y búsqueda.
 - **Configuración:** número del dueño, envío automático por Bird y estado de cada parte.
 - **WhatsApp:**
   - botón verde que abre WhatsApp con el pedido escrito;

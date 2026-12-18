@@ -39,6 +39,17 @@ MAX_CUERPO = 64 * 1024
 RE_ID = re.compile(r"^[a-z0-9]{4,40}$")
 RE_SLUG = re.compile(r"^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$")
 ESTADOS = ("pendiente", "enviado", "recibido")
+# unidad de cada producto: (singular, plural)
+UNIDADES = {"u": ("unidad", "unidades"), "pack": ("pack", "packs"), "caja": ("caja", "cajas"), "bulto": ("bulto", "bultos")}
+
+
+def item_texto(i):
+    """'6 x Coca 2,25L' para unidades; '3 packs (x6) Coca 2,25L' para packs, cajas y bultos."""
+    c, u = i.get("c", ""), i.get("u") if i.get("u") in UNIDADES else "u"
+    if u == "u":
+        return (f"{c} x " if c else "") + i["p"]
+    nombre = UNIDADES[u][0 if c == "1" else 1]
+    return (f"{c} " if c else "") + nombre + (f" (x{i['x']})" if i.get("x") else "") + " " + i["p"]
 
 
 def ahora():
@@ -140,9 +151,13 @@ def limpiar_pedido(d, previo):
         raise ValueError("Falta el proveedor o la fecha.")
     items = []
     for i in d.get("items") or []:
-        p = texto(i.get("p") if isinstance(i, dict) else "", 80)
+        if not isinstance(i, dict):
+            continue
+        p = texto(i.get("p"), 80)
         if p:
-            items.append({"p": p, "c": texto(i.get("c"), 12)})
+            u = i.get("u") if i.get("u") in UNIDADES else "u"
+            x = re.sub(r"\D", "", texto(i.get("x"), 6)) if u != "u" else ""
+            items.append({"p": p, "c": texto(i.get("c"), 12), "u": u, "x": x})
     if not items or len(items) > 100:
         raise ValueError("El pedido necesita entre 1 y 100 productos.")
     estado = d.get("estado") if d.get("estado") in ESTADOS else "pendiente"
@@ -199,7 +214,7 @@ def enviar_bird(cfg, id_, pedido, clave_idem):
         raise RuntimeError("Falta configurar BIRD_API_KEY en el servidor.")
     m = re.match(r"^bk_([a-z]{2}\d)_", BIRD_KEY)
     host = f"https://{m.group(1) if m else 'us1'}.platform.bird.com"
-    productos = plano("; ".join((f"{i['c']} x " if i.get("c") else "") + i["p"] for i in pedido["items"]))[:900]
+    productos = plano("; ".join(item_texto(i) for i in pedido["items"]))[:900]
     cuerpo = {
         "from": e164(cfg["bFrom"]),
         "to": e164(cfg["wa"]),

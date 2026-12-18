@@ -70,7 +70,7 @@ h3{font-size:23px;line-height:1.15;margin:0 0 14px;font-weight:700;letter-spacin
 .done .media{filter:grayscale(.8) brightness(.8)}
 ul.items{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 ul.items li{display:flex;gap:10px;font-size:15px;border-bottom:1px dashed var(--line);padding-bottom:4px}
-ul.items b{font-family:var(--mono);font-size:14px;min-width:2.5em}
+ul.items b{font-family:var(--mono);font-size:14px;min-width:2.5em;white-space:nowrap}
 .emptybox{background:var(--card);border-radius:20px;padding:28px;box-shadow:0 0 0 1px var(--line);color:var(--mut);font-size:17px}
 /* formularios */
 .two{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:start}
@@ -86,7 +86,10 @@ textarea{min-height:70px;resize:vertical}
 .days input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .days label:has(input:checked){background:#111;color:#fff;border-color:#111}
 .days label:has(input:focus-visible){outline:3px solid #6b8cff}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 86px 46px;gap:6px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) 72px 46px;gap:6px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.row .ip{grid-column:1/-1}
+.row .ix{visibility:hidden}.row.pk .ix{visibility:visible}
+.row select{padding:10px 8px}
 .x{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
 .small{font-size:13px;color:var(--mut)}
 #sent{background:var(--deep);color:#fff;border-radius:20px;padding:20px 22px;margin-bottom:24px;display:grid;gap:12px}
@@ -249,7 +252,12 @@ const ini=s=>String(s).trim().split(/\s+/).filter(w=>/\w/.test(w)).slice(0,2).ma
 const media=(name,date,cls='')=>`<div class="media ${cls}" style="${bg(name)}" data-ini="${esc(ini(name))}"><span class="loc">${esc(name)}</span>${date?`<span class="date">${esc(date)}</span>`:''}</div>`;
 const daysShort=r=>ORD.filter(d=>r.dias?.includes(d)).map(d=>DN[d].slice(0,3));
 const waNum=()=>String(C.ajustes?.wa||'').replace(/\D/g,'');
-const txtOf=p=>'Pedido '+p.prov+' – '+fmt(p.fecha)+'\n'+p.items.map(i=>'• '+(i.c?i.c+' x ':'')+i.p).join('\n')+(p.nota?'\n\nNota: '+p.nota:'');
+const UN={u:['unidad','unidades'],pack:['pack','packs'],caja:['caja','cajas'],bulto:['bulto','bultos']};
+// "6" para unidades; "3 packs ×6" para packs, cajas y bultos
+const qtyLbl=i=>{const u=UN[i.u]?i.u:'u';if(u==='u')return i.c||'';return (i.c?i.c+' ':'')+UN[u][i.c==='1'?0:1]+(i.x?' ×'+i.x:'')};
+// texto para WhatsApp: "6 x Coca 2,25L" o "3 packs (x6) Coca 2,25L"
+const itemTxt=i=>{const u=UN[i.u]?i.u:'u';if(u==='u')return (i.c?i.c+' x ':'')+i.p;return (i.c?i.c+' ':'')+UN[u][i.c==='1'?0:1]+(i.x?' (x'+i.x+')':'')+' '+i.p};
+const txtOf=p=>'Pedido '+p.prov+' – '+fmt(p.fecha)+'\n'+p.items.map(i=>'• '+itemTxt(i)).join('\n')+(p.nota?'\n\nNota: '+p.nota:'');
 const waLink=p=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(txtOf(p));
 const waBtn=(p,sm=' sm')=>`<a class="pill wa${sm}" href="${esc(waLink(p))}" target="_blank" rel="noopener">WhatsApp${waNum()?'':' (elegir contacto)'}</a>`;
 // envío automático por Bird (WhatsApp Business)
@@ -306,14 +314,20 @@ function lastItems(prov){
   const o=Object.values(P).filter(p=>p.prov.trim().toLowerCase()===k).sort((a,b)=>(b.fecha+b.creado).localeCompare(a.fecha+a.creado))[0];
   return o?o.items:[];
 }
-function addRow(p='',c=''){
+// cada producto: nombre, cantidad, unidad (unidades, packs, cajas, bultos) y cuántas trae cada pack
+function addRow(p='',c='',u='u',x=''){
   const d=document.createElement('div');d.className='row';
-  d.innerHTML='<input list="prods" placeholder="Producto" aria-label="Producto"><input inputmode="decimal" placeholder="Cant." aria-label="Cantidad"><button class="x" type="button" aria-label="Quitar producto">×</button>';
-  d.children[0].value=p;d.children[1].value=c;
-  d.children[2].onclick=()=>{d.remove();if(!$('items').children.length)addRow();snap()};
+  d.innerHTML='<input class="ip" list="prods" placeholder="Producto" aria-label="Producto"><input class="ic" inputmode="decimal" placeholder="Cant." aria-label="Cantidad"><select class="iu" aria-label="Unidad">'+Object.entries(UN).map(([k,v])=>`<option value="${k}">${v[1][0].toUpperCase()+v[1].slice(1)}</option>`).join('')+'</select><input class="ix" inputmode="numeric" placeholder="x 6" aria-label="Unidades por pack"><button class="x" type="button" aria-label="Quitar producto">×</button>';
+  const q=s=>d.querySelector(s);
+  q('.ip').value=p;q('.ic').value=c;q('.iu').value=UN[u]?u:'u';q('.ix').value=x;
+  const sync=()=>{const pk=q('.iu').value!=='u';d.classList.toggle('pk',pk);if(!pk)q('.ix').value=''};
+  q('.iu').addEventListener('change',()=>{sync();snap();if(q('.iu').value!=='u')q('.ix').focus()});
+  sync();
+  q('.x').onclick=()=>{d.remove();if(!$('items').children.length)addRow();snap()};
   $('items').append(d);
 }
-function setItems(items){$('items').innerHTML='';(items.length?items:[{p:'',c:''}]).forEach(i=>addRow(i.p,i.c));addRow()}
+const readRow=r=>{const q=s=>r.querySelector(s).value.trim(),u=q('.iu');return{p:q('.ip'),c:q('.ic'),u,x:u==='u'?'':q('.ix').replace(/\D/g,'')}};
+function setItems(items){$('items').innerHTML='';(items.length?items:[{p:''}]).forEach(i=>addRow(i.p,i.c,i.u,i.x));addRow()}
 function resetP(){editP=null;$('fp').reset();$('pFecha').value=ymd(new Date());setItems([]);$('fpT').textContent='Nuevo pedido';$('pCancel').hidden=true}
 function resetR(){editR=null;$('fr').reset();$('frT').textContent='Nuevo recordatorio';$('rCancel').hidden=true}
 function startOrder(prov){
@@ -342,7 +356,7 @@ function render(){
   const q=$('q').value.trim().toLowerCase();
   const peds=Object.entries(P).sort((a,b)=>(b[1].fecha+b[1].creado).localeCompare(a[1].fecha+a[1].creado))
     .filter(([,p])=>!q||(p.prov+' '+p.items.map(i=>i.p).join(' ')+' '+(p.nota||'')).toLowerCase().includes(q));
-  $('pList').innerHTML=peds.length?peds.map(([id,p])=>`<article class="card">${media(p.prov,short(p.fecha),'sm')}<div class="body"><div class="t">${esc(p.prov)}</div><ul class="items">${p.items.map(i=>`<li><b>${esc(i.c||'–')}</b><span>${esc(i.p)}</span></li>`).join('')}</ul>${p.nota?`<div class="n">${esc(p.nota)}</div>`:''}<div class="tags"><span class="tag ${esc(p.estado)}">${esc(p.estado)}</span>${p.envio?(p.envio.ok?'<span class="tag ok">auto ✓</span>':'<span class="tag pendiente">auto falló</span>'):''}<span class="tag">${p.items.length} producto${p.items.length>1?'s':''}</span></div><div class="acts">${birdReady()?`<button class="pill dark sm" data-auto="${esc(id)}">${p.envio?.ok?'Reenviar auto':'Enviar auto'}</button>`:''}${waBtn(p)}<select data-st="${esc(id)}" aria-label="Estado" style="width:auto;border-radius:999px;min-height:40px;padding:6px 12px">${['pendiente','enviado','recibido'].map(s=>`<option${s===p.estado?' selected':''}>${s}</option>`).join('')}</select><button class="pill sm" data-cp="${esc(id)}">Copiar</button><button class="pill sm" data-ep="${esc(id)}">Editar</button><button class="pill sm" data-dp="${esc(id)}">${armed==='p'+id?'¿Seguro?':'Borrar'}</button></div><div data-out="${esc(id)}"></div></div></article>`).join(''):`<div class="emptybox">${q?'Nada coincide con la búsqueda.':'Todavía no hay pedidos guardados.'}</div>`;
+  $('pList').innerHTML=peds.length?peds.map(([id,p])=>`<article class="card">${media(p.prov,short(p.fecha),'sm')}<div class="body"><div class="t">${esc(p.prov)}</div><ul class="items">${p.items.map(i=>`<li><b>${esc(qtyLbl(i)||'–')}</b><span>${esc(i.p)}</span></li>`).join('')}</ul>${p.nota?`<div class="n">${esc(p.nota)}</div>`:''}<div class="tags"><span class="tag ${esc(p.estado)}">${esc(p.estado)}</span>${p.envio?(p.envio.ok?'<span class="tag ok">auto ✓</span>':'<span class="tag pendiente">auto falló</span>'):''}<span class="tag">${p.items.length} producto${p.items.length>1?'s':''}</span></div><div class="acts">${birdReady()?`<button class="pill dark sm" data-auto="${esc(id)}">${p.envio?.ok?'Reenviar auto':'Enviar auto'}</button>`:''}${waBtn(p)}<select data-st="${esc(id)}" aria-label="Estado" style="width:auto;border-radius:999px;min-height:40px;padding:6px 12px">${['pendiente','enviado','recibido'].map(s=>`<option${s===p.estado?' selected':''}>${s}</option>`).join('')}</select><button class="pill sm" data-cp="${esc(id)}">Copiar</button><button class="pill sm" data-ep="${esc(id)}">Editar</button><button class="pill sm" data-dp="${esc(id)}">${armed==='p'+id?'¿Seguro?':'Borrar'}</button></div><div data-out="${esc(id)}"></div></div></article>`).join(''):`<div class="emptybox">${q?'Nada coincide con la búsqueda.':'Todavía no hay pedidos guardados.'}</div>`;
   const provs=new Set([...Object.values(R).map(r=>r.prov),...Object.values(P).map(p=>p.prov)]);
   const prods=new Set(Object.values(P).flatMap(p=>p.items.map(i=>i.p)));
   $('provs').innerHTML=[...provs].map(x=>`<option value="${esc(x)}">`).join('');
@@ -363,7 +377,7 @@ $('rCancel').onclick=resetR;
 
 $('fp').addEventListener('submit',async e=>{
   e.preventDefault();
-  const items=[...$('items').children].map(r=>({p:r.children[0].value.trim(),c:r.children[1].value.trim()})).filter(i=>i.p);
+  const items=[...$('items').children].map(readRow).filter(i=>i.p);
   if(!items.length){status('Agregá al menos un producto.');return}
   const old=editP?P[editP]:null;
   const ped={prov:$('pProv').value.trim(),fecha:$('pFecha').value,items,nota:$('pNota').value.trim(),estado:old?.estado||'pendiente',creado:old?.creado||new Date().toISOString()};
@@ -389,7 +403,7 @@ $('fw').addEventListener('submit',async e=>{
 });
 $('bAuto').addEventListener('change',()=>{$('bBox').hidden=!$('bAuto').checked});
 $('cta').onclick=()=>{if(!editP)resetP();$('sent').hidden=true;setTimeout(()=>$('pProv').focus(),50)};
-$('addRow').onclick=()=>{addRow();$('items').lastElementChild.children[0].focus()};
+$('addRow').onclick=()=>{addRow();$('items').lastElementChild.querySelector('.ip').focus()};
 $('repetir').onclick=()=>{const p=$('pProv').value.trim();if(!p){status('Escribí primero el proveedor.');return}const it=lastItems(p);if(!it.length){status('No hay pedidos anteriores de '+p+'.');return}setItems(it);status('');snap()};
 $('items').addEventListener('input',e=>{const rows=$('items').children;if(e.target.parentNode===rows[rows.length-1]&&e.target.value)addRow()});
 $('q').addEventListener('input',render);
@@ -408,7 +422,7 @@ document.addEventListener('change',e=>{const id=e.target.dataset?.st;if(id)save(
 
 // borrador del pedido: queda en este navegador si la página se recarga
 const KEY='solmax_borrador';
-const draft=()=>({prov:$('pProv').value,fecha:$('pFecha').value,nota:$('pNota').value,editP,items:[...$('items').children].map(r=>({p:r.children[0].value,c:r.children[1].value})).filter(i=>i.p||i.c)});
+const draft=()=>({prov:$('pProv').value,fecha:$('pFecha').value,nota:$('pNota').value,editP,items:[...$('items').children].map(readRow).filter(i=>i.p||i.c)});
 function snap(){try{localStorage.setItem(KEY,JSON.stringify(draft()))}catch{}}
 function clearDraft(){try{localStorage.removeItem(KEY)}catch{}}
 $('fp').addEventListener('input',snap);
