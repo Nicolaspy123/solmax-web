@@ -122,7 +122,7 @@ label.auto input{width:22px;height:22px;min-height:0;accent-color:#111}
 <body>
 <header class="bar"><div class="wrap">
   <a class="logo" href="#hoy"><i><svg viewBox="0 0 24 24" fill="none" stroke="#e2ff1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 6l4 8 2-4 4 9"/></svg></i>Solmax</a>
-  <nav class="links" id="links"><a href="#hoy">Hoy</a><a href="#recordatorios">Recordatorios</a><a href="#pedidos">Pedidos</a></nav>
+  <nav class="links" id="links"><a href="#hoy">Hoy</a><a href="#recordatorios">Recordatorios</a><a href="#pedidos">Pedidos</a><a href="#configuracion">Configuración</a></nav>
   <a class="pill dark" href="#pedidos" id="cta">Nuevo pedido</a>
   <button class="pill ghost sm" type="button" id="salir">Salir</button>
 </div></header>
@@ -143,7 +143,7 @@ label.auto input{width:22px;height:22px;min-height:0;accent-color:#111}
 </div></section>
 
 <main><div class="wrap">
-<nav class="tabs" id="tabs"><a class="pill" href="#hoy">Hoy</a><a class="pill" href="#recordatorios">Recordatorios</a><a class="pill" href="#pedidos">Pedidos</a></nav>
+<nav class="tabs" id="tabs"><a class="pill" href="#hoy">Hoy</a><a class="pill" href="#recordatorios">Recordatorios</a><a class="pill" href="#pedidos">Pedidos</a><a class="pill" href="#configuracion">Configuración</a></nav>
 <p id="status">Cargando…</p>
 
 <section class="view" id="v-hoy">
@@ -181,22 +181,33 @@ label.auto input{width:22px;height:22px;min-height:0;accent-color:#111}
         <label>Nota<textarea id="pNota" placeholder="Ej.: entregar antes del jueves"></textarea></label>
         <div class="acts"><button class="pill dark" type="submit">Guardar pedido</button><button class="pill" type="button" id="pCancel" hidden>Cancelar</button></div>
       </form>
-      <form id="fw" class="panel">
-        <h3>WhatsApp</h3>
-        <label>WhatsApp del dueño (con código de país y área)<input id="wNum" type="tel" inputmode="tel" placeholder="Ej.: 54 9 11 2345 6789"></label>
-        <label class="auto"><input type="checkbox" id="bAuto"> Enviar automático con Bird al guardar</label>
-        <div id="bBox" class="bbox">
-          <label>Número que envía (conectado en Bird)<input id="bFrom" type="tel" inputmode="tel" placeholder="Ej.: +54 9 11 5555 0000"></label>
-          <label>Plantilla de Bird (slug)<input id="bTpl" placeholder="pedido_nuevo" autocomplete="off"></label>
-          <label>Idioma de la plantilla<input id="bLang" placeholder="es" autocomplete="off"></label>
-          <div class="small">La plantilla usa los datos <b>proveedor</b>, <b>fecha</b>, <b>productos</b> y <b>nota</b>.</div>
-        </div>
-        <div class="acts" style="align-items:center"><button class="pill" type="submit">Guardar</button><span class="small" id="wOk"></span></div>
-      </form>
     </div>
     <div>
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Buscar proveedor o producto" aria-label="Buscar pedidos"></div>
       <div class="grid" id="pList"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-configuracion">
+  <h2>Configuración</h2>
+  <div class="two">
+    <form id="fw" class="panel">
+      <h3>WhatsApp</h3>
+      <label>WhatsApp del dueño (con código de país y área)<input id="wNum" type="tel" inputmode="tel" placeholder="Ej.: 54 9 11 2345 6789"></label>
+      <label class="auto"><input type="checkbox" id="bAuto"> Enviar automático con Bird al guardar un pedido</label>
+      <div id="bBox" class="bbox">
+        <label>Número que envía (conectado en Bird)<input id="bFrom" type="tel" inputmode="tel" placeholder="Ej.: +54 9 11 5555 0000"></label>
+        <label>Plantilla de Bird (slug)<input id="bTpl" placeholder="pedido_nuevo" autocomplete="off"></label>
+        <label>Idioma de la plantilla<input id="bLang" placeholder="es" autocomplete="off"></label>
+        <div class="small">La plantilla usa los datos <b>proveedor</b>, <b>fecha</b>, <b>productos</b> y <b>nota</b>.</div>
+      </div>
+      <div class="acts" style="align-items:center"><button class="pill dark" type="submit">Guardar</button><span class="small" id="wOk"></span></div>
+    </form>
+    <div class="panel">
+      <h3>Estado del envío</h3>
+      <div class="tags" id="cfgEstado"></div>
+      <div class="n" id="cfgTxt"></div>
     </div>
   </div>
 </section>
@@ -259,7 +270,7 @@ async function doSend(id,key,out){
     show(e.message+' Podés mandarlo a mano con el botón verde.','err');
   }finally{delete sending[id]}
 }
-const VIEWS=['hoy','recordatorios','pedidos'];
+const VIEWS=['hoy','recordatorios','pedidos','configuracion'];
 function show(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoy';
   VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
@@ -316,6 +327,9 @@ function render(){
   $('fecha').textContent=now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('hoyT').textContent='Hoy es '+DN[dow]+' '+now.getDate();
   if(!$('fw').contains(document.activeElement)){const c=cfg();$('wNum').value=c.wa||'';$('bAuto').checked=!!c.bAuto;$('bFrom').value=c.bFrom||'';$('bTpl').value=c.bTpl||'pedido_nuevo';$('bLang').value=c.bLang||'es';$('bBox').hidden=!c.bAuto}
+  {const c=cfg(),t=(ok,txt)=>`<span class="tag ${ok?'ok':'pendiente'}">${ok?'✓':'✗'} ${txt}</span>`;
+   $('cfgEstado').innerHTML=t(!!waNum(),'Número del dueño')+t(!!c.bAuto,'Envío automático')+t(BIRD,'Clave de Bird en el servidor');
+   $('cfgTxt').textContent=birdReady()?'Todo listo: al guardar un pedido nuevo se le manda solo al dueño por WhatsApp. Si Meta todavía no aprobó la plantilla, el envío va a fallar y podés mandarlo con el botón verde.':!waNum()?'Cargá el número del dueño para poder mandarle los pedidos.':!BIRD?'Falta la variable BIRD_API_KEY en Render (servicio solmax → Environment). Mientras tanto, los pedidos se mandan con el botón verde.':'El envío automático está apagado: los pedidos se mandan con el botón verde de cada pedido.';}
   const rems=Object.entries(R).sort((a,b)=>a[1].prov.localeCompare(b[1].prov));
   const hoy=rems.filter(([,r])=>r.dias?.includes(dow));
   const falta=hoy.filter(([,r])=>!r.hechos?.[td]).length;
@@ -356,7 +370,7 @@ $('fp').addEventListener('submit',async e=>{
   const pid=editP||uid();
   if(old?.envio)ped.envio=old.envio;
   const auto=birdReady()&&!old;
-  $('sent').innerHTML=`<b style="font-size:20px">Pedido de ${esc(ped.prov)} guardado.</b>${auto?'<div id="sendSt" class="st"></div>':''}<div class="acts">${waBtn(ped,'')}</div>${auto?'':waNum()?`<div class="small">Se abre WhatsApp con el pedido escrito, listo para mandárselo al ${esc(cfg().wa)}. Solo tocás enviar.</div>`:'<div class="small">Cargá el número del dueño para que vaya directo a su chat.</div>'}`;
+  $('sent').innerHTML=`<b style="font-size:20px">Pedido de ${esc(ped.prov)} guardado.</b>${auto?'<div id="sendSt" class="st"></div>':''}<div class="acts">${waBtn(ped,'')}</div>${auto?'':waNum()?`<div class="small">Se abre WhatsApp con el pedido escrito, listo para mandárselo al ${esc(cfg().wa)}. Solo tocás enviar.</div>`:'<div class="small">Cargá el número del dueño en <a href="#configuracion" style="color:inherit">Configuración</a> para que vaya directo a su chat.</div>'}`;
   $('sent').hidden=false;status('');resetP();clearDraft();
   const ok=await save('pedidos',pid,ped);
   if(!ok){$('sent').hidden=true;return}

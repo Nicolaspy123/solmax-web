@@ -267,6 +267,9 @@ class Handler(SimpleHTTPRequestHandler):
         )
         if self.es_https():
             self.send_header("Strict-Transport-Security", "max-age=31536000")
+        if not urlparse(self.path).path.startswith("/api/"):
+            # que el navegador pregunte siempre si hay una versión nueva de la página
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def enviar_json(self, datos, estado=200, extra=None):
