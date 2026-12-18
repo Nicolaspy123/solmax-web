@@ -158,13 +158,17 @@ def limpiar_pedido(d, previo):
             u = i.get("u") if i.get("u") in UNIDADES else "u"
             x = re.sub(r"\D", "", texto(i.get("x"), 6)) if u != "u" else ""
             items.append({"p": p, "c": texto(i.get("c"), 12), "u": u, "x": x})
-    if not items or len(items) > 100:
-        raise ValueError("El pedido necesita entre 1 y 100 productos.")
+    libre = str(d.get("texto") or "").replace("\r\n", "\n").strip()[:2000]
+    if not items and not libre:
+        raise ValueError("El pedido está vacío: escribí los productos.")
+    if len(items) > 100:
+        raise ValueError("El pedido puede tener hasta 100 productos.")
     estado = d.get("estado") if d.get("estado") in ESTADOS else "pendiente"
     out = {
         "prov": prov,
         "fecha": fecha,
         "items": items,
+        "texto": libre,  # pedido escrito "todo junto"
         "nota": texto(d.get("nota"), 300),
         "estado": estado,
         "creado": (previo or {}).get("creado") or ahora(),
@@ -214,7 +218,10 @@ def enviar_bird(cfg, id_, pedido, clave_idem):
         raise RuntimeError("Falta configurar BIRD_API_KEY en el servidor.")
     m = re.match(r"^bk_([a-z]{2}\d)_", BIRD_KEY)
     host = f"https://{m.group(1) if m else 'us1'}.platform.bird.com"
-    productos = plano("; ".join(item_texto(i) for i in pedido["items"]))[:900]
+    # WhatsApp no deja saltos de línea en los datos de la plantilla: cada renglón se separa con "; "
+    partes = [r.strip() for r in (pedido.get("texto") or "").split("\n") if r.strip()]
+    partes += [item_texto(i) for i in pedido["items"]]
+    productos = plano("; ".join(partes))[:900]
     cuerpo = {
         "from": e164(cfg["bFrom"]),
         "to": e164(cfg["wa"]),
