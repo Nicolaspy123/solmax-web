@@ -1,0 +1,5 @@
+# Datos locales: base de datos de prueba y clave de entrada (nunca subir)
+datos/
+__pycache__/
+*.pyc
+.env

@@ -1,0 +1,21 @@
+# Configuración para Render (https://render.com) — se usa con "New > Blueprint".
+services:
+  - type: web
+    name: solmax
+    runtime: python
+    plan: free            # cambiar a "starter" (US$7/mes) para que no se duerma
+    region: virginia      # misma zona que la base de Neon (AWS US East) = respuestas más rápidas
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false       # Render te la pide al crear: pegá la cadena de conexión de Neon
+      - key: APP_CLAVE
+        generateValue: true   # la clave para entrar a la web; la ves en Environment
+      - key: SECRETO
+        generateValue: true   # firma las sesiones; no hace falta mirarlo
+      - key: BIRD_API_KEY
+        sync: false       # la clave de la API de Bird (bk_us1_...), para el envío automático

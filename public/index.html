@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solmax</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f0,#121211);--card:light-dark(#fff,#1d1d1b);--ink:light-dark(#111,#f0f0ec);--mut:light-dark(#66665f,#a3a39b);--line:light-dark(#e2e2dc,#30302c);--soft:light-dark(#f0f0eb,#262623);--lime:#e2ff1f;--deep:#1d2b25;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;border-top:6px solid var(--deep)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+/* barra superior */
+.bar{background:light-dark(rgba(255,255,255,.92),rgba(29,29,27,.92));border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.bar .wrap{display:flex;align-items:center;gap:20px;min-height:72px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto}
+.logo i{width:30px;height:30px;border-radius:8px;background:#111;display:grid;place-items:center}
+.logo i svg{width:20px;height:20px}
+.links{display:flex;gap:26px}
+.links a{color:var(--mut);text-decoration:none;font-weight:500}
+.links a.on,.links a:hover{color:var(--ink)}
+@media(max-width:760px){.links{display:none}}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:999px;font:600 15px/1 "Hanken Grotesk",sans-serif;text-decoration:none;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.pill.dark{background:#111;color:#fff;border-color:#111}
+:root[data-theme=dark] .pill.dark,.pill.dark{}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pill.dark{background:var(--lime);color:#111;border-color:var(--lime)}}
+:root[data-theme=dark] .pill.dark{background:var(--lime);color:#111;border-color:var(--lime)}
+.pill.wa{background:#25d366;border-color:#25d366;color:#05301a}
+.pill.ghost{background:transparent}
+.pill:hover{border-color:var(--ink)}
+.pill.sm{min-height:40px;padding:6px 14px;font-size:14px}
+:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
+/* encabezado hoy */
+.hero{background:var(--deep);color:#fff;background-image:radial-gradient(circle at 85% 20%,rgba(226,255,31,.18),transparent 45%),radial-gradient(circle at 10% 110%,rgba(255,255,255,.08),transparent 50%)}
+.hero .wrap{padding-top:40px;padding-bottom:40px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+.eyebrow{font:700 13px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.hero h1{font-size:clamp(38px,7vw,64px);line-height:1.02;margin:10px 0 0;font-weight:800;letter-spacing:-.025em}
+.hero .count{font:700 14px/1 var(--mono);background:var(--lime);color:#111;border-radius:999px;padding:10px 14px}
+main{padding:34px 0 70px}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:34px}
+.tabs a.on{background:#111;color:#fff;border-color:#111}
+:root[data-theme=dark] .tabs a.on{background:var(--lime);color:#111;border-color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs a.on{background:var(--lime);color:#111;border-color:var(--lime)}}
+h2{font-size:clamp(30px,4.6vw,44px);line-height:1.05;margin:0 0 22px;font-weight:800;letter-spacing:-.025em}
+h3{font-size:23px;line-height:1.15;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+.view{display:none}.view.on{display:block}
+#status{font-size:14px;color:var(--mut);min-height:1.2em;margin:0 0 10px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:40px 0 16px}
+.sechead h3{margin:0}
+/* tarjetas */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{background:var(--card);border-radius:20px;padding:8px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--line);display:flex;flex-direction:column}
+.media{height:170px;border-radius:14px;position:relative;overflow:hidden;color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.media::after{content:attr(data-ini);position:absolute;right:-6px;bottom:-30px;font:800 120px/1 "Hanken Grotesk",sans-serif;letter-spacing:-.06em;opacity:.18;pointer-events:none}
+.media .loc{font:700 13px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 1px 6px rgba(0,0,0,.35);overflow-wrap:anywhere}
+.media .date{font:700 13px/1 var(--mono);text-transform:uppercase;background:#fff;color:#111;border-radius:999px;padding:7px 10px;white-space:nowrap;flex:none}
+.media.sm{height:110px}
+.body{padding:14px 10px 10px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body .t{font-size:20px;font-weight:600;line-height:1.2}
+.body .n{color:var(--mut);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:7px 10px;background:var(--soft);color:var(--mut)}
+.tag.pendiente{background:#fde4dc;color:#b2391b}
+.tag.enviado{background:#dfe8ff;color:#2b4fb3}
+.tag.recibido,.tag.ok{background:#ddf3dc;color:#2a7a2e}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.done .t{text-decoration:line-through;color:var(--mut)}
+.done .media{filter:grayscale(.8) brightness(.8)}
+ul.items{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+ul.items li{display:flex;gap:10px;font-size:15px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+ul.items b{font-family:var(--mono);font-size:14px;min-width:2.5em}
+.emptybox{background:var(--card);border-radius:20px;padding:28px;box-shadow:0 0 0 1px var(--line);color:var(--mut);font-size:17px}
+/* formularios */
+.two{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:880px){.two{grid-template-columns:minmax(0,1fr)}}
+form.panel,.panel{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--line);display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.lbl{font-size:14px;font-weight:600;margin-bottom:6px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;width:100%;min-height:46px}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+textarea{min-height:70px;resize:vertical}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{display:flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font:700 13px/1 var(--mono);text-transform:uppercase}
+.days input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.days label:has(input:checked){background:#111;color:#fff;border-color:#111}
+.days label:has(input:focus-visible){outline:3px solid #6b8cff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 86px 46px;gap:6px}
+.x{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.small{font-size:13px;color:var(--mut)}
+#sent{background:var(--deep);color:#fff;border-radius:20px;padding:20px 22px;margin-bottom:24px;display:grid;gap:12px}
+#sent[hidden]{display:none}
+.login{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;place-items:center;padding:20px;background-image:radial-gradient(circle at 85% 20%,rgba(226,255,31,.18),transparent 45%)}
+.login[hidden]{display:none}
+.login form{width:min(380px,100%)}
+.login .logo{margin:0 0 6px}
+#lErr{color:#b2391b;min-height:1.2em}
+label.auto{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}
+label.auto input{width:22px;height:22px;min-height:0;accent-color:#111}
+.bbox{display:grid;gap:12px;padding:14px;border-radius:14px;background:var(--soft)}
+.bbox[hidden]{display:none}
+.st{font-size:15px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1)}
+.st.ok{background:#25d366;color:#05301a;font-weight:700}
+.st.err{background:#fde4dc;color:#8a2a12}
+#sent .small{color:#cfd8d3}
+.search{position:relative;margin-bottom:16px;max-width:380px}
+.search input{border-radius:999px;padding-left:42px;background:var(--card)}
+.search svg{position:absolute;left:15px;top:14px;width:18px;height:18px;color:var(--mut)}
+/* semana */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin-bottom:34px}
+.day{padding:12px 8px;min-height:150px;border-left:1px solid var(--line)}
+.day:first-child{border-left:0}
+.day b{display:block;font:700 12px/1 var(--mono);text-transform:uppercase;margin-bottom:10px;color:var(--mut)}
+.day.today{background:var(--lime);color:#111}.day.today b{color:#111}
+.chip{font-size:13px;font-weight:600;line-height:1.25;background:var(--soft);padding:6px 8px;border-radius:8px;margin-bottom:5px;overflow-wrap:anywhere}
+.day.today .chip{background:#111;color:#fff}
+#manana{margin-top:30px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="logo" href="#hoy"><i><svg viewBox="0 0 24 24" fill="none" stroke="#e2ff1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 6l4 8 2-4 4 9"/></svg></i>Solmax</a>
+  <nav class="links" id="links"><a href="#hoy">Hoy</a><a href="#recordatorios">Recordatorios</a><a href="#pedidos">Pedidos</a></nav>
+  <a class="pill dark" href="#pedidos" id="cta">Nuevo pedido</a>
+  <button class="pill ghost sm" type="button" id="salir">Salir</button>
+</div></header>
+
+<div id="login" class="login" hidden>
+  <form id="flogin" class="panel">
+    <a class="logo" href="#hoy" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="#e2ff1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 6l4 8 2-4 4 9"/></svg></i>Solmax</a>
+    <h3>Entrar</h3>
+    <label>Clave<input id="lClave" type="password" autocomplete="current-password" required></label>
+    <div class="small" id="lErr" role="alert"></div>
+    <button class="pill dark" type="submit">Entrar</button>
+  </form>
+</div>
+
+<section class="hero"><div class="wrap">
+  <div><div class="eyebrow" id="fecha"></div><h1 id="hoyT">Hoy</h1></div>
+  <div class="count" id="count"></div>
+</div></section>
+
+<main><div class="wrap">
+<nav class="tabs" id="tabs"><a class="pill" href="#hoy">Hoy</a><a class="pill" href="#recordatorios">Recordatorios</a><a class="pill" href="#pedidos">Pedidos</a></nav>
+<p id="status">Cargando…</p>
+
+<section class="view" id="v-hoy">
+  <h2>Lo que tenés que hacer hoy</h2>
+  <div class="grid" id="hoyL"></div>
+  <div id="manana"></div>
+</section>
+
+<section class="view" id="v-recordatorios">
+  <h2>Recordatorios</h2>
+  <div class="week" id="week"></div>
+  <div class="two">
+    <form id="fr" class="panel">
+      <h3 id="frT">Nuevo recordatorio</h3>
+      <label>Proveedor o tarea<input id="rProv" list="provs" required autocomplete="off" placeholder="Ej.: Pedido a Coca-Cola"></label>
+      <div><div class="lbl">Qué días se repite</div><div class="days" id="rDias"></div></div>
+      <label>Nota<input id="rNota" placeholder="Ej.: llamar antes de las 10"></label>
+      <div class="acts"><button class="pill dark" type="submit">Guardar recordatorio</button><button class="pill" type="button" id="rCancel" hidden>Cancelar</button></div>
+    </form>
+    <div class="grid" id="rList"></div>
+  </div>
+</section>
+
+<section class="view" id="v-pedidos">
+  <h2>Pedidos</h2>
+  <div id="sent" hidden></div>
+  <div class="two">
+    <div style="display:grid;gap:20px">
+      <form id="fp" class="panel">
+        <h3 id="fpT">Nuevo pedido</h3>
+        <label>Proveedor<input id="pProv" list="provs" required autocomplete="off" placeholder="Ej.: Coca-Cola"></label>
+        <label>Fecha<input id="pFecha" type="date" required></label>
+        <div><div class="lbl">Producto y cantidad</div><div id="items" style="display:grid;gap:6px"></div></div>
+        <div class="acts"><button class="pill sm" type="button" id="addRow">+ Producto</button><button class="pill sm" type="button" id="repetir">Repetir último</button></div>
+        <label>Nota<textarea id="pNota" placeholder="Ej.: entregar antes del jueves"></textarea></label>
+        <div class="acts"><button class="pill dark" type="submit">Guardar pedido</button><button class="pill" type="button" id="pCancel" hidden>Cancelar</button></div>
+      </form>
+      <form id="fw" class="panel">
+        <h3>WhatsApp</h3>
+        <label>WhatsApp del dueño (con código de país y área)<input id="wNum" type="tel" inputmode="tel" placeholder="Ej.: 54 9 11 2345 6789"></label>
+        <label class="auto"><input type="checkbox" id="bAuto"> Enviar automático con Bird al guardar</label>
+        <div id="bBox" class="bbox">
+          <label>Número que envía (conectado en Bird)<input id="bFrom" type="tel" inputmode="tel" placeholder="Ej.: +54 9 11 5555 0000"></label>
+          <label>Plantilla de Bird (slug)<input id="bTpl" placeholder="pedido_nuevo" autocomplete="off"></label>
+          <label>Idioma de la plantilla<input id="bLang" placeholder="es" autocomplete="off"></label>
+          <div class="small">La plantilla usa los datos <b>proveedor</b>, <b>fecha</b>, <b>productos</b> y <b>nota</b>.</div>
+        </div>
+        <div class="acts" style="align-items:center"><button class="pill" type="submit">Guardar</button><span class="small" id="wOk"></span></div>
+      </form>
+    </div>
+    <div>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Buscar proveedor o producto" aria-label="Buscar pedidos"></div>
+      <div class="grid" id="pList"></div>
+    </div>
+  </div>
+</section>
+<datalist id="provs"></datalist><datalist id="prods"></datalist>
+</div></main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const ORD=[1,2,3,4,5,6,0];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=s=>{const[y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'}):''};
+const short=s=>{const[y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('es-AR',{day:'numeric',month:'short'}).replace('.',''):''};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let R={},P={},C={},BIRD=false,editP=null,editR=null,armed=null;
+const status=t=>$('status').textContent=t;
+// conexión con el servidor
+async function api(metodo,ruta,cuerpo){
+  let r;
+  try{
+    r=await fetch(ruta,{method:metodo,headers:{'Content-Type':'application/json','X-Solmax':'1'},body:cuerpo===undefined?undefined:JSON.stringify(cuerpo),credentials:'same-origin'});
+  }catch{throw new Error('Sin conexión con el servidor.')}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&ruta!=='/api/login'){pedirLogin();throw new Error('Tenés que entrar de nuevo.')}
+  if(!r.ok){const e=new Error(d.error||'Error '+r.status);e.data=d;throw e}
+  return d;
+}
+async function cargar(){
+  const d=await api('GET','/api/datos');
+  R=d.recordatorios||{};P=d.pedidos||{};C={ajustes:d.config||{}};BIRD=!!d.bird;
+  status('');render();
+}
+// color de cada proveedor, siempre el mismo
+const hue=s=>{let h=0;for(const ch of String(s).toLowerCase())h=(h*31+ch.charCodeAt(0))%360;return h};
+const bg=s=>{const h=hue(s);return `background:linear-gradient(140deg,hsl(${h} 42% 24%),hsl(${(h+35)%360} 55% 42%))`};
+const ini=s=>String(s).trim().split(/\s+/).filter(w=>/\w/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const media=(name,date,cls='')=>`<div class="media ${cls}" style="${bg(name)}" data-ini="${esc(ini(name))}"><span class="loc">${esc(name)}</span>${date?`<span class="date">${esc(date)}</span>`:''}</div>`;
+const daysShort=r=>ORD.filter(d=>r.dias?.includes(d)).map(d=>DN[d].slice(0,3));
+const waNum=()=>String(C.ajustes?.wa||'').replace(/\D/g,'');
+const txtOf=p=>'Pedido '+p.prov+' – '+fmt(p.fecha)+'\n'+p.items.map(i=>'• '+(i.c?i.c+' x ':'')+i.p).join('\n')+(p.nota?'\n\nNota: '+p.nota:'');
+const waLink=p=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(txtOf(p));
+const waBtn=(p,sm=' sm')=>`<a class="pill wa${sm}" href="${esc(waLink(p))}" target="_blank" rel="noopener">WhatsApp${waNum()?'':' (elegir contacto)'}</a>`;
+// envío automático por Bird (WhatsApp Business)
+const cfg=()=>C.ajustes||{};
+const birdReady=()=>!!(BIRD&&cfg().bAuto&&waNum()&&cfg().bFrom&&cfg().bTpl);
+let sending={};
+// el servidor manda el WhatsApp con la clave de Bird, que nunca llega al navegador
+async function doSend(id,key,out){
+  if(sending[id])return;sending[id]=true;
+  const show=(t,cls)=>{if(out){out.className='st '+(cls||'');out.textContent=t}};
+  show('Enviando por WhatsApp…');
+  try{
+    const r=await api('POST','/api/pedidos/'+id+'/whatsapp',{clave:key});
+    P[id]=r.pedido;render();
+    show('✓ Enviado automáticamente al dueño.','ok');
+  }catch(e){
+    if(e.data?.pedido){P[id]=e.data.pedido;render()}
+    show(e.message+' Podés mandarlo a mano con el botón verde.','err');
+  }finally{delete sending[id]}
+}
+const VIEWS=['hoy','recordatorios','pedidos'];
+function show(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoy';
+  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+  for(const nav of [$('tabs'),$('links')])nav.querySelectorAll('a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+}
+addEventListener('hashchange',show);
+async function save(c,id,o){
+  try{
+    if(c==='config'){C.ajustes=await api('PUT','/api/config',o)}
+    else{const m=c==='recordatorios'?R:P;m[id]=o;render();m[id]=await api('PUT','/api/'+c+'/'+id,o)}
+    render();return true;
+  }catch(e){status('No se pudo guardar: '+e.message);return false}
+}
+async function del(c,id){
+  try{
+    await api('DELETE','/api/'+c+'/'+id);
+    delete (c==='recordatorios'?R:P)[id];render();
+  }catch(e){status('No se pudo borrar: '+e.message)}
+}
+// entrar con la clave
+function pedirLogin(){$('login').hidden=false;setTimeout(()=>$('lClave').focus(),50)}
+$('flogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('lErr').textContent='';
+  try{
+    await api('POST','/api/login',{clave:$('lClave').value});
+    $('lClave').value='';$('login').hidden=true;await cargar();
+  }catch(er){$('lErr').textContent=er.message}
+});
+$('salir').onclick=async()=>{try{await api('POST','/api/logout')}catch{}R={};P={};C={};render();pedirLogin()};
+
+function lastItems(prov){
+  const k=prov.trim().toLowerCase();
+  const o=Object.values(P).filter(p=>p.prov.trim().toLowerCase()===k).sort((a,b)=>(b.fecha+b.creado).localeCompare(a.fecha+a.creado))[0];
+  return o?o.items:[];
+}
+function addRow(p='',c=''){
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML='<input list="prods" placeholder="Producto" aria-label="Producto"><input inputmode="decimal" placeholder="Cant." aria-label="Cantidad"><button class="x" type="button" aria-label="Quitar producto">×</button>';
+  d.children[0].value=p;d.children[1].value=c;
+  d.children[2].onclick=()=>{d.remove();if(!$('items').children.length)addRow();snap()};
+  $('items').append(d);
+}
+function setItems(items){$('items').innerHTML='';(items.length?items:[{p:'',c:''}]).forEach(i=>addRow(i.p,i.c));addRow()}
+function resetP(){editP=null;$('fp').reset();$('pFecha').value=ymd(new Date());setItems([]);$('fpT').textContent='Nuevo pedido';$('pCancel').hidden=true}
+function resetR(){editR=null;$('fr').reset();$('frT').textContent='Nuevo recordatorio';$('rCancel').hidden=true}
+function startOrder(prov){
+  resetP();$('pProv').value=prov;setItems(lastItems(prov));
+  $('sent').hidden=true;location.hash='pedidos';
+  setTimeout(()=>{$('items').querySelector('input')?.focus()},100);
+}
+
+function render(){
+  const now=new Date(),dow=now.getDay(),td=ymd(now);
+  $('fecha').textContent=now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('hoyT').textContent='Hoy es '+DN[dow]+' '+now.getDate();
+  if(!$('fw').contains(document.activeElement)){const c=cfg();$('wNum').value=c.wa||'';$('bAuto').checked=!!c.bAuto;$('bFrom').value=c.bFrom||'';$('bTpl').value=c.bTpl||'pedido_nuevo';$('bLang').value=c.bLang||'es';$('bBox').hidden=!c.bAuto}
+  const rems=Object.entries(R).sort((a,b)=>a[1].prov.localeCompare(b[1].prov));
+  const hoy=rems.filter(([,r])=>r.dias?.includes(dow));
+  const falta=hoy.filter(([,r])=>!r.hechos?.[td]).length;
+  $('count').textContent=hoy.length?(falta?falta+' pendiente'+(falta>1?'s':''):'Todo hecho'):'Día libre';
+  $('hoyL').innerHTML=hoy.length?hoy.map(([id,r])=>{const done=r.hechos?.[td];return `<article class="card${done?' done':''}">${media(r.prov,DN[dow].slice(0,3)+' '+now.getDate())}<div class="body"><div class="t">${esc(r.prov)}</div>${r.nota?`<div class="n">${esc(r.nota)}</div>`:''}<div class="tags">${done?'<span class="tag ok">Hecho</span>':'<span class="tag pendiente">Para hoy</span>'}${daysShort(r).map(d=>`<span class="tag">${d}</span>`).join('')}</div><div class="acts"><button class="pill dark sm" data-ord="${esc(id)}">Armar pedido</button><button class="pill sm" data-done="${esc(id)}">${done?'Desmarcar':'Hecho'}</button></div></div></article>`}).join(''):'<div class="emptybox">Hoy no tenés nada pendiente.</div>';
+  const man=rems.filter(([,r])=>r.dias?.includes((dow+1)%7)).map(([,r])=>r.prov);
+  $('manana').textContent=man.length?'Mañana ('+DN[(dow+1)%7]+'): '+man.join(', '):'';
+  $('week').innerHTML=ORD.map(d=>`<div class="day${d===dow?' today':''}"><b>${DN[d].slice(0,3)}</b>${rems.filter(([,r])=>r.dias?.includes(d)).map(([,r])=>`<div class="chip">${esc(r.prov)}</div>`).join('')}</div>`).join('');
+  $('rList').innerHTML=rems.length?rems.map(([id,r])=>`<article class="card">${media(r.prov,daysShort(r).length+'× sem','sm')}<div class="body"><div class="t">${esc(r.prov)}</div>${r.nota?`<div class="n">${esc(r.nota)}</div>`:''}<div class="tags">${daysShort(r).map(d=>`<span class="tag">${d}</span>`).join('')||'<span class="tag">sin días</span>'}</div><div class="acts"><button class="pill sm" data-er="${esc(id)}">Editar</button><button class="pill sm" data-dr="${esc(id)}">${armed==='r'+id?'¿Seguro? Tocá de nuevo':'Borrar'}</button></div></div></article>`).join(''):'<div class="emptybox">Todavía no hay recordatorios. Agregá uno, por ejemplo “Pedido a Coca-Cola” los lunes.</div>';
+  const q=$('q').value.trim().toLowerCase();
+  const peds=Object.entries(P).sort((a,b)=>(b[1].fecha+b[1].creado).localeCompare(a[1].fecha+a[1].creado))
+    .filter(([,p])=>!q||(p.prov+' '+p.items.map(i=>i.p).join(' ')+' '+(p.nota||'')).toLowerCase().includes(q));
+  $('pList').innerHTML=peds.length?peds.map(([id,p])=>`<article class="card">${media(p.prov,short(p.fecha),'sm')}<div class="body"><div class="t">${esc(p.prov)}</div><ul class="items">${p.items.map(i=>`<li><b>${esc(i.c||'–')}</b><span>${esc(i.p)}</span></li>`).join('')}</ul>${p.nota?`<div class="n">${esc(p.nota)}</div>`:''}<div class="tags"><span class="tag ${esc(p.estado)}">${esc(p.estado)}</span>${p.envio?(p.envio.ok?'<span class="tag ok">auto ✓</span>':'<span class="tag pendiente">auto falló</span>'):''}<span class="tag">${p.items.length} producto${p.items.length>1?'s':''}</span></div><div class="acts">${birdReady()?`<button class="pill dark sm" data-auto="${esc(id)}">${p.envio?.ok?'Reenviar auto':'Enviar auto'}</button>`:''}${waBtn(p)}<select data-st="${esc(id)}" aria-label="Estado" style="width:auto;border-radius:999px;min-height:40px;padding:6px 12px">${['pendiente','enviado','recibido'].map(s=>`<option${s===p.estado?' selected':''}>${s}</option>`).join('')}</select><button class="pill sm" data-cp="${esc(id)}">Copiar</button><button class="pill sm" data-ep="${esc(id)}">Editar</button><button class="pill sm" data-dp="${esc(id)}">${armed==='p'+id?'¿Seguro?':'Borrar'}</button></div><div data-out="${esc(id)}"></div></div></article>`).join(''):`<div class="emptybox">${q?'Nada coincide con la búsqueda.':'Todavía no hay pedidos guardados.'}</div>`;
+  const provs=new Set([...Object.values(R).map(r=>r.prov),...Object.values(P).map(p=>p.prov)]);
+  const prods=new Set(Object.values(P).flatMap(p=>p.items.map(i=>i.p)));
+  $('provs').innerHTML=[...provs].map(x=>`<option value="${esc(x)}">`).join('');
+  $('prods').innerHTML=[...prods].map(x=>`<option value="${esc(x)}">`).join('');
+}
+
+$('rDias').innerHTML=ORD.map(d=>`<label><input type="checkbox" value="${d}" id="d${d}">${DN[d].slice(0,3)}</label>`).join('');
+
+$('fr').addEventListener('submit',e=>{
+  e.preventDefault();
+  const dias=[...$('rDias').querySelectorAll('input:checked')].map(i=>+i.value);
+  if(!dias.length){status('Elegí al menos un día.');return}
+  const old=editR?R[editR]:null;
+  save('recordatorios',editR||uid(),{prov:$('rProv').value.trim(),dias,nota:$('rNota').value.trim(),hechos:old?.hechos||{},creado:old?.creado||new Date().toISOString()});
+  status('');resetR();
+});
+$('rCancel').onclick=resetR;
+
+$('fp').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const items=[...$('items').children].map(r=>({p:r.children[0].value.trim(),c:r.children[1].value.trim()})).filter(i=>i.p);
+  if(!items.length){status('Agregá al menos un producto.');return}
+  const old=editP?P[editP]:null;
+  const ped={prov:$('pProv').value.trim(),fecha:$('pFecha').value,items,nota:$('pNota').value.trim(),estado:old?.estado||'pendiente',creado:old?.creado||new Date().toISOString()};
+  const pid=editP||uid();
+  if(old?.envio)ped.envio=old.envio;
+  const auto=birdReady()&&!old;
+  $('sent').innerHTML=`<b style="font-size:20px">Pedido de ${esc(ped.prov)} guardado.</b>${auto?'<div id="sendSt" class="st"></div>':''}<div class="acts">${waBtn(ped,'')}</div>${auto?'':waNum()?`<div class="small">Se abre WhatsApp con el pedido escrito, listo para mandárselo al ${esc(cfg().wa)}. Solo tocás enviar.</div>`:'<div class="small">Cargá el número del dueño para que vaya directo a su chat.</div>'}`;
+  $('sent').hidden=false;status('');resetP();clearDraft();
+  const ok=await save('pedidos',pid,ped);
+  if(!ok){$('sent').hidden=true;return}
+  if(auto)doSend(pid,'pedido-'+pid,$('sendSt'));
+});
+$('pCancel').onclick=()=>{resetP();clearDraft()};
+$('fw').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('wNum').value.trim(),auto=$('bAuto').checked,from=$('bFrom').value.trim(),tpl=$('bTpl').value.trim()||'pedido_nuevo',lang=$('bLang').value.trim()||'es';
+  if(v&&v.replace(/\D/g,'').length<10){$('wOk').textContent='Revisá el número del dueño: va con código de país y área.';return}
+  if(auto&&!v){$('wOk').textContent='Para el envío automático falta el número del dueño.';return}
+  if(auto&&from.replace(/\D/g,'').length<10){$('wOk').textContent='Falta el número que envía, con código de país.';return}
+  if(!/^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/.test(tpl)){$('wOk').textContent='La plantilla va en minúsculas, sin espacios (ej.: pedido_nuevo).';return}
+  document.activeElement?.blur?.();
+  const ok=await save('config','ajustes',{wa:v,bAuto:auto,bFrom:from,bTpl:tpl,bLang:lang});
+  $('wOk').textContent=ok?(auto&&!BIRD?'Guardado, pero el servidor todavía no tiene la clave de Bird (BIRD_API_KEY).':'Guardado.'):'No se pudo guardar.';$('sent').hidden=true;
+});
+$('bAuto').addEventListener('change',()=>{$('bBox').hidden=!$('bAuto').checked});
+$('cta').onclick=()=>{if(!editP)resetP();$('sent').hidden=true;setTimeout(()=>$('pProv').focus(),50)};
+$('addRow').onclick=()=>{addRow();$('items').lastElementChild.children[0].focus()};
+$('repetir').onclick=()=>{const p=$('pProv').value.trim();if(!p){status('Escribí primero el proveedor.');return}const it=lastItems(p);if(!it.length){status('No hay pedidos anteriores de '+p+'.');return}setItems(it);status('');snap()};
+$('items').addEventListener('input',e=>{const rows=$('items').children;if(e.target.parentNode===rows[rows.length-1]&&e.target.value)addRow()});
+$('q').addEventListener('input',render);
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ord){startOrder(R[d.ord].prov)}
+  else if(d.auto){const out=document.querySelector(`[data-out="${CSS.escape(d.auto)}"]`);doSend(d.auto,'pedido-'+d.auto+'-'+Date.now(),out)}
+  else if(d.done){const r=R[d.done],td=ymd(new Date()),h={...(r.hechos||{})};if(h[td])delete h[td];else h[td]=true;for(const k in h)if(k<ymd(new Date(Date.now()-30*864e5)))delete h[k];save('recordatorios',d.done,{...r,hechos:h})}
+  else if(d.er){const r=R[d.er];editR=d.er;$('rProv').value=r.prov;$('rNota').value=r.nota||'';$('rDias').querySelectorAll('input').forEach(i=>i.checked=r.dias.includes(+i.value));$('frT').textContent='Editar recordatorio';$('rCancel').hidden=false;$('fr').scrollIntoView({block:'center'});$('rProv').focus()}
+  else if(d.ep){const p=P[d.ep];editP=d.ep;$('pProv').value=p.prov;$('pFecha').value=p.fecha;$('pNota').value=p.nota||'';setItems(p.items);$('fpT').textContent='Editar pedido';$('pCancel').hidden=false;$('sent').hidden=true;$('fp').scrollIntoView({block:'start'});$('pProv').focus()}
+  else if(d.dr||d.dp){const k=d.dr?'r'+d.dr:'p'+d.dp;if(armed===k){armed=null;d.dr?del('recordatorios',d.dr):del('pedidos',d.dp)}else{armed=k;render();setTimeout(()=>{if(armed===k){armed=null;render()}},4000)}}
+  else if(d.cp){const t=txtOf(P[d.cp]);const out=document.querySelector(`[data-out="${CSS.escape(d.cp)}"]`);try{await navigator.clipboard.writeText(t);b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1500)}catch{out.innerHTML='<pre style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px;font:13px/1.4 var(--mono)"></pre><div class="small">Seleccioná el texto y copialo.</div>';out.firstChild.textContent=t}}
+});
+document.addEventListener('change',e=>{const id=e.target.dataset?.st;if(id)save('pedidos',id,{...P[id],estado:e.target.value})});
+
+// borrador del pedido: queda en este navegador si la página se recarga
+const KEY='solmax_borrador';
+const draft=()=>({prov:$('pProv').value,fecha:$('pFecha').value,nota:$('pNota').value,editP,items:[...$('items').children].map(r=>({p:r.children[0].value,c:r.children[1].value})).filter(i=>i.p||i.c)});
+function snap(){try{localStorage.setItem(KEY,JSON.stringify(draft()))}catch{}}
+function clearDraft(){try{localStorage.removeItem(KEY)}catch{}}
+$('fp').addEventListener('input',snap);
+resetP();
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&(d.prov||d.items?.length)){$('pProv').value=d.prov||'';$('pFecha').value=d.fecha||ymd(new Date());$('pNota').value=d.nota||'';setItems(d.items||[]);if(d.editP){editP=d.editP;$('fpT').textContent='Editar pedido';$('pCancel').hidden=false}}}catch{}
+render();show();
+
+// arranque: si hay sesión carga los datos; si no, pide la clave
+api('GET','/api/sesion').then(s=>s.ok?cargar():(status(''),pedirLogin())).catch(e=>status(e.message));
+// otros equipos pueden cargar cosas: se actualiza cada 30 segundos mientras la pestaña está a la vista
+setInterval(()=>{if(!document.hidden&&$('login').hidden&&!document.querySelector('form :focus'))cargar().catch(()=>{})},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('login').hidden)cargar().catch(()=>{})});
+setInterval(render,60*60*1000);
+}
+</script>
+</body>
+</html>
