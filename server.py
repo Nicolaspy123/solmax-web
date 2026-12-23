@@ -205,7 +205,34 @@ def fecha_corta(iso):
 
 
 def e164(n):
-    return "+" + re.sub(r"\D", "", n or "")
+    """Número con código de país. Los celulares argentinos se completan: 2241 623504 -> +5492241623504."""
+    crudo = (n or "").strip()
+    d = re.sub(r"\D", "", crudo)
+    if d.startswith("00"):
+        return "+" + d[2:]
+    if not crudo.startswith("+"):
+        d = d.lstrip("0")
+        if len(d) == 10:
+            d = "549" + d
+        elif len(d) == 11 and d.startswith("9"):
+            d = "54" + d
+    if len(d) == 12 and d.startswith("54"):
+        d = "549" + d[2:]
+    return "+" + d
+
+
+def detalle_bird(info):
+    """Motivo del rechazo: Bird lo manda dentro de "error", con los campos que fallaron en "details"."""
+    err = info.get("error") if isinstance(info, dict) else None
+    if not isinstance(err, dict):
+        return ""
+    partes = [str(err.get("message") or err.get("name") or "")]
+    for x in (err.get("details") or [])[:3]:
+        if isinstance(x, dict):
+            partes.append(f"{x.get('param', '')}: {x.get('message', '')}")
+    if err.get("code"):
+        partes.append(f"({err['code']})")
+    return " ".join(p for p in partes if p)
 
 
 def plano(s):
@@ -252,8 +279,7 @@ def enviar_bird(cfg, id_, pedido, clave_idem):
             return json.loads(r.read() or b"{}").get("id", "")
     except urllib.error.HTTPError as e:
         try:
-            info = json.loads(e.read() or b"{}")
-            detalle = info.get("message") or info.get("title") or info.get("code") or ""
+            detalle = detalle_bird(json.loads(e.read() or b"{}"))
         except ValueError:
             detalle = ""
         raise RuntimeError(f"Bird respondió {e.code}. {detalle}".strip()) from None
